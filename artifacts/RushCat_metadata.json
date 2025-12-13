@@ -796,7 +796,7 @@
 						"type": "bool"
 					}
 				],
-				"name": "setSwapEnablesd",
+				"name": "setSwapEnabled",
 				"outputs": [],
 				"stateMutability": "nonpayable",
 				"type": "function"
@@ -1134,7 +1134,7 @@
 				"setFees(uint16,uint16,uint16,uint16)": {
 					"notice": "change buy/sell fee percentage"
 				},
-				"setSwapEnablesd(bool)": {
+				"setSwapEnabled(bool)": {
 					"notice": "on/off auto-swap fee to BnB"
 				},
 				"setSwapTokensAmount(uint256)": {
@@ -1155,7 +1155,7 @@
 		"compilationTarget": {
 			"RushCat/rushcat.sol": "RushCat"
 		},
-		"evmVersion": "shanghai",
+		"evmVersion": "paris",
 		"libraries": {},
 		"metadata": {
 			"bytecodeHash": "ipfs"
@@ -1224,11 +1224,11 @@
 			]
 		},
 		"RushCat/rushcat.sol": {
-			"keccak256": "0x2e9a0231300bef686f7a0626e181ade70fac7f30c17e8bb4ba815d3e70309039",
+			"keccak256": "0x9689d1876841377be51c5ebcaf1ec9e0362bc608d28b8f56356bf73721c4373c",
 			"license": "MIT",
 			"urls": [
-				"bzz-raw://42ee4ff0ecd88b11e674f7df4f7d6dc3e0899e5a23e2fcdea79fea50d01d97b9",
-				"dweb:/ipfs/QmeQirXJaAoaynUK2Ys35AoWtLg233cEpVL2TAqnhL8KHv"
+				"bzz-raw://09f4084af4d294c14c9dd36b9e82a73c0785db07da40d48a45d26c6c4d8ce988",
+				"dweb:/ipfs/QmTQRe3zpxGsfH6iwVDp331jk29VuuXsEpWsHnAE35qFyu"
 			]
 		}
 	},

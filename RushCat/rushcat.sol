@@ -43,23 +43,26 @@ interface IPancakeRouter02 {
     error TransferFailed();
     error InvalidAmount();
     
-    uint16 public buyRecipientFee;
-    uint16 public buyLiquidityFee;
-    uint16 public buyFeeBasicPoints;
-
-    uint16 public sellRecipientFee;
-    uint16 public sellLiquidityFee;
-    uint16 public sellFeeBasicPoints;
-
-    uint16 private constant MAX_FEE_BASIC_POINTS = 500; // 5%
-
+    address public pancakePair;
     address public feeRecipient;
+
+    // Router
+    IPancakeRouter02 public immutable pancakeRouter;
 
     //LIMITS (Anti BOT Shield)
     bool public limitsInEffect = true;
-    bool public tradingActive = false;
+    bool public tradingActive;
     bool public swapEnabled = true;
     bool private inSwap;
+    
+    uint16 public buyRecipientFee;
+    uint16 public buyLiquidityFee;
+    uint16 public sellRecipientFee;
+    uint16 public sellLiquidityFee;
+    uint16 public sellFeeBasicPoints;
+    uint16 public buyFeeBasicPoints;
+
+    uint16 private constant MAX_FEE_BASIC_POINTS = 500; // 5%
 
     uint256 public maxTransactionAmount;
     uint256 public maxWallet;
@@ -70,9 +73,6 @@ interface IPancakeRouter02 {
     mapping (address => bool) public isExcludedFromLimits;
     mapping(address => bool) public automatedMarketMakerPairs;
 
-    // Router
-    IPancakeRouter02 public immutable pancakeRouter;
-    address public pancakePair;
     // Events
     event SwapAndLiquidity(uint256 tokenSwapped, uint256 ethReceived, uint256 tokensIntoLiquidity);
     event FeeRecipientUpdate(address indexed newRecipient);
@@ -85,16 +85,15 @@ interface IPancakeRouter02 {
 
     constructor() ERC20("RushCat", "RUSHCAT") Ownable(msg.sender) {
         uint256 supply = 1e9 * 10 ** decimals();
-        // start setting fee 1.5% for  buy/sell
+        
         feeRecipient = msg.sender;
 
         buyRecipientFee = 100;
         buyLiquidityFee = 50;
-        buyFeeBasicPoints = 150;
-        
         sellRecipientFee = 100;
         sellLiquidityFee = 50;
         sellFeeBasicPoints = 150;
+        buyFeeBasicPoints = 150;
 
         // PancakeSwap V2 router to BnB Chain
         // mainnet address: 0x10ED43C718714eb63d5aA57B78B54704E256024E
@@ -106,7 +105,6 @@ interface IPancakeRouter02 {
         // exckuded from fee 
         isExcludedFromFees[msg.sender] = true;
         isExcludedFromFees[address(this)] = true;
-
         isExcludedFromLimits[msg.sender] = true;
         isExcludedFromLimits[address(this)] = true;
         isExcludedFromLimits[address(0)] = true;
@@ -131,32 +129,37 @@ interface IPancakeRouter02 {
     **/
     function _update(address from, address to, uint256 amount) internal override {
         // mint/burn or address without fee - simple transfer
-        if(
-            from == address(0) ||
-            to == address(0) ||
-            isExcludedFromFees[from] ||
-            isExcludedFromFees[to]
-        ) {
+        if(amount == 0) {
+            super._update(from, to, 0);
+            return;
+        }
+
+        if(from == address(0) || to == address(0)) {
+            super._update(from, to, amount);
+            return;
+        }
+
+        if(isExcludedFromFees[from] || isExcludedFromFees[to]) {
             super._update(from, to, amount);
             return;
         }
 
         bool _limitsInEffect = limitsInEffect;
         bool _tradingActive = tradingActive;
-        bool _swapEnabled = swapEnabled;
-        uint256 _maxTx = maxTransactionAmount;
-        uint256 _maxWallet = maxWallet;
         address _pair = pancakePair;
+
+        bool _swapEnabled = swapEnabled;        
 
         // check limits (Anti-Sniper)
         if(_limitsInEffect) {
-            // is trading not active
             if(!_tradingActive) {
                 if(!isExcludedFromLimits[from] && !isExcludedFromLimits[to]) {
                     revert TradingNotActive();
                 }
             }
-
+            
+            uint256 _maxTx = maxTransactionAmount;
+            uint256 _maxWallet = maxWallet;
             // checkin when buy (Pair -> User)
             if(automatedMarketMakerPairs[from] && !isExcludedFromLimits[to]) {
                 if(amount > _maxTx) revert MaxTxExceeded();
@@ -172,24 +175,26 @@ interface IPancakeRouter02 {
             }
         } 
 
-        // SWAP LOGIC
-        uint256 contractTokenBalance = balanceOf(address(this));
-        bool canSwap = contractTokenBalance >= swapTokensAtAmount;
-
         // try auto-swap first than use sell transaction
         if(
-            canSwap &&
+            automatedMarketMakerPairs[to] &&
             _swapEnabled &&
             !inSwap &&
-            _pair != address(0) &&
-            automatedMarketMakerPairs[to]
+            _pair != address(0)
         ) {
-            uint256 maxSwap = swapTokensAtAmount * 20;
-            if (contractTokenBalance > maxSwap) {
-                contractTokenBalance = maxSwap;
-            }
+            uint256 contractTokenBalance = balanceOf(address(this));
+            uint256 _swapTokensAtAmount = swapTokensAtAmount;
+           
+            if(contractTokenBalance >= _swapTokensAtAmount) {
+                uint256 maxSwap = _swapTokensAtAmount * 20;
+           
+                if (contractTokenBalance > maxSwap) {
+                    contractTokenBalance = maxSwap;
+                }
 
-            _swapTokensForBnB(contractTokenBalance);
+                _swapTokensForBnB(contractTokenBalance);
+            }
+            
         }
         
         // === FEE CALCULATION ===
@@ -217,21 +222,29 @@ interface IPancakeRouter02 {
     }
 
     function _swapTokensForBnB(uint256 tokenAmount) private  {
-        if(tokenAmount == 0) return;
         if(feeRecipient == address(0)) return;
 
         inSwap = true;
 
-        uint256 totalLiquidityShare = buyLiquidityFee + sellLiquidityFee;
-        uint256 totalRecipientShare = buyRecipientFee + sellRecipientFee;
-        uint256 totalShares = totalLiquidityShare + totalRecipientShare;
+        uint256 totalShares;
+        uint256 totalLiquidityShare;
+
+        unchecked {
+            totalLiquidityShare = buyLiquidityFee + sellLiquidityFee;
+            totalShares = totalLiquidityShare + buyRecipientFee + sellRecipientFee;
+        }
+        
 
         if(totalShares == 0) {
             inSwap = false;
             return;
         }
         uint256 liquidityTokens = (tokenAmount * totalLiquidityShare) / totalShares >> 1;
-        uint256 tokenToSwap = tokenAmount - liquidityTokens;
+        uint256 tokenToSwap;
+
+        unchecked {
+            tokenToSwap = tokenAmount - liquidityTokens;
+        }
 
         uint256 initialETHBalance = address(this).balance;
 
@@ -246,7 +259,7 @@ interface IPancakeRouter02 {
             tokenToSwap,
             0, // accept any amount of ETH
             path,
-            feeRecipient,
+            address(this),
             block.timestamp
         ) {} catch {
             inSwap = false;
@@ -255,19 +268,21 @@ interface IPancakeRouter02 {
 
         uint256 ethBalance = address(this).balance - initialETHBalance;
 
-        uint256 totalETHShare = totalShares - (totalLiquidityShare >> 1);
-        uint256 ethForLiquidity = (ethBalance * (totalLiquidityShare >> 1)) / totalETHShare;
-        uint256 ethForRecipient = ethBalance - ethForLiquidity;   
+        uint256 ethForLiquidity;
+        uint256 ethForRecipient;
+
+        unchecked {
+            uint256 totalETHShare = totalShares - (totalLiquidityShare >> 1);
+            ethForLiquidity = (ethBalance * (totalLiquidityShare >> 1)) / totalETHShare;
+            ethForRecipient = ethBalance - ethForLiquidity;   
+        }
 
         if(ethForRecipient > 0) {
             (bool success, ) = payable(feeRecipient).call{value: ethForRecipient}("");
             if(!success) revert TransferFailed();
         }
 
-        if(
-            liquidityTokens > 0 &&
-            ethForLiquidity > 0
-        ) {
+        if(liquidityTokens > 0 && ethForLiquidity > 0) {
             addLiquidity(liquidityTokens, ethForLiquidity);
         }
     
@@ -295,10 +310,7 @@ interface IPancakeRouter02 {
         if(pair == address(0)) revert ZeroAddress();
         automatedMarketMakerPairs[pair] = value;
         isExcludedFromLimits[pair] = value;
-        if (value) {
-            pancakePair = pair;
-        }
-
+        if (value) pancakePair = pair;
         emit AutomatedMarketMarkerPairsSet(pair, value);
     }
     /// @notice activate trading (Anti-Sniper: enable when all in token is ready)
@@ -316,12 +328,13 @@ interface IPancakeRouter02 {
     function setFeeRecipient(address _recipient) external onlyOwner {
         if(_recipient == address(0)) revert ZeroAddress();
         feeRecipient = _recipient;
-        emit  FeeRecipientUpdate((_recipient));
+        emit FeeRecipientUpdate((_recipient));
     }
     /// @notice update limits (not a lower a 0.5%, without block trading
     function updateLimits(uint256 _maxTx, uint256 _maxWallet) external onlyOwner {
-        uint256 maxTxRaw = _maxTx * 10 ** decimals();
-        uint256 maxWalletRaw = _maxWallet * 10 ** decimals();
+        uint256 decimalsMul = 10 ** decimals();
+        uint256 maxTxRaw = _maxTx * decimalsMul;
+        uint256 maxWalletRaw = _maxWallet * decimalsMul;
 
         if(maxTxRaw < totalSupply() * 5 / 1000) revert LimitsTooLow();
         
@@ -331,7 +344,7 @@ interface IPancakeRouter02 {
     /// @notice change whale epper limit
     function setWhaleSellThreshold(uint256 amount) external onlyOwner {
         uint256 thresholdRaw = amount * 10 ** decimals();
-        if(thresholdRaw < totalSupply() * 1 / 1000) revert ThresholdTooLow();
+        if(thresholdRaw < totalSupply() / 1000) revert ThresholdTooLow();
         whaleSellThreshold = thresholdRaw;
     }
     /// @notice change buy/sell fee percentage
@@ -350,7 +363,6 @@ interface IPancakeRouter02 {
         sellFeeBasicPoints = sellRecipientFee + sellLiquidityFee;
 
         if(buyFeeBasicPoints > MAX_FEE_BASIC_POINTS || sellFeeBasicPoints > MAX_FEE_BASIC_POINTS) revert FeesTooHigh();
-
         emit FeesUpdate(buyFeeBasicPoints, sellFeeBasicPoints);
     }
     /// @notice add address to fee
@@ -366,7 +378,7 @@ interface IPancakeRouter02 {
         swapTokensAtAmount = amountRaw;
     }
     /// @notice on/off auto-swap fee to BnB
-    function setSwapEnablesd(bool enabled) external onlyOwner {
+    function setSwapEnabled(bool enabled) external onlyOwner {
         swapEnabled = enabled;
     }
     /// @notice burn tokens
