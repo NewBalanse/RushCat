@@ -97,6 +97,31 @@
 				"type": "error"
 			},
 			{
+				"inputs": [],
+				"name": "FeesTooHigh",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "InvalidAmount",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "LimitsTooLow",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "MaxTxExceeded",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "MaxWalletExceeded",
+				"type": "error"
+			},
+			{
 				"inputs": [
 					{
 						"internalType": "address",
@@ -116,6 +141,26 @@
 					}
 				],
 				"name": "OwnableUnauthorizedAccount",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "ThresholdTooLow",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "TradingNotActive",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "TransferFailed",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "ZeroAddress",
 				"type": "error"
 			},
 			{
@@ -261,19 +306,6 @@
 					}
 				],
 				"name": "SwapAndLiquidity",
-				"type": "event"
-			},
-			{
-				"anonymous": false,
-				"inputs": [
-					{
-						"indexed": false,
-						"internalType": "uint256",
-						"name": "tokenAmount",
-						"type": "uint256"
-					}
-				],
-				"name": "SwapTokensForBnB",
 				"type": "event"
 			},
 			{
@@ -525,19 +557,6 @@
 					}
 				],
 				"name": "isExcludedFromLimits",
-				"outputs": [
-					{
-						"internalType": "bool",
-						"name": "",
-						"type": "bool"
-					}
-				],
-				"stateMutability": "view",
-				"type": "function"
-			},
-			{
-				"inputs": [],
-				"name": "isTesting",
 				"outputs": [
 					{
 						"internalType": "bool",
@@ -976,6 +995,7 @@
 			}
 		],
 		"devdoc": {
+			"author": "RushCat Team",
 			"errors": {
 				"ERC20InsufficientAllowance(address,uint256,uint256)": [
 					{
@@ -1087,35 +1107,6 @@
 					"details": "Transfers ownership of the contract to a new account (`newOwner`). Can only be called by the current owner."
 				}
 			},
-			"stateVariables": {
-				"automatedMarketMakerPairs": {
-					"details": "Address DEx pair (AMM)"
-				},
-				"buyRecipientFee": {
-					"details": "Fee to bps (100 = 1%, 500 = 5%)"
-				},
-				"feeRecipient": {
-					"details": "Address when send BnB after swap fee tokens"
-				},
-				"isExcludedFromFees": {
-					"details": "Address existed fee;"
-				},
-				"isExcludedFromLimits": {
-					"details": "addres exluded from limits (admin, pair)"
-				},
-				"isTesting": {
-					"details": "is use testnet"
-				},
-				"limitsInEffect": {
-					"details": "LIMITS (Anti BOT Shield)"
-				},
-				"pancakeRouter": {
-					"details": "PancakeSwap router and main pair for swap"
-				},
-				"swapEnabled": {
-					"details": "Settings for auto-swap fee tokent to BnB"
-				}
-			},
 			"title": "RushCat",
 			"version": 1
 		},
@@ -1156,7 +1147,7 @@
 					"notice": "update limits (not a lower a 0.5%, without block trading"
 				}
 			},
-			"notice": "ERC20/BEP20 токен з buy/sell fee на DEX-парах. - Фіксований supply 1B - Немає blacklist/honeypot - Фі (0–5%) йде в токенах на контракт,   контракт автоматично свапить їх у BNB і шле на feeRecipient.",
+			"notice": "ERC20/BEP20 token with Anti-Whale and Auto-Liquidity mechanism.",
 			"version": 1
 		}
 	},
@@ -1182,6 +1173,14 @@
 			"urls": [
 				"bzz-raw://8ed324d3920bb545059d66ab97d43e43ee85fd3bd52e03e401f020afb0b120f6",
 				"dweb:/ipfs/QmfEckWLmZkDDcoWrkEvMWhms66xwTLff9DDhegYpvHo1a"
+			]
+		},
+		"@openzeppelin/contracts/access/Ownable2Step.sol": {
+			"keccak256": "0xdcad8898fda432696597752e8ec361b87d85c82cb258115427af006dacf7128c",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://e2c9d517f0c136d54bd00cd57959d25681d4d6273f5bbbc263afe228303772f0",
+				"dweb:/ipfs/QmReNFjXBiufByiAAzfSQ2SM5r3qeUErn46BmN3yVRvrek"
 			]
 		},
 		"@openzeppelin/contracts/interfaces/draft-IERC6093.sol": {
@@ -1225,11 +1224,11 @@
 			]
 		},
 		"RushCat/rushcat.sol": {
-			"keccak256": "0xd35fb976f3e1018600c4ba48b9ee7d41bb707e231e4d772b6d653180bd2d61e5",
+			"keccak256": "0x2e9a0231300bef686f7a0626e181ade70fac7f30c17e8bb4ba815d3e70309039",
 			"license": "MIT",
 			"urls": [
-				"bzz-raw://dfff58bd9c812d5f6643317d6fdc142a2bf544977233cf94a83919d69e6d56f7",
-				"dweb:/ipfs/QmSMYiZcu2LPFTWNKFqVT4Dt57KJdhfywwG6EP8NjF3Wwt"
+				"bzz-raw://42ee4ff0ecd88b11e674f7df4f7d6dc3e0899e5a23e2fcdea79fea50d01d97b9",
+				"dweb:/ipfs/QmeQirXJaAoaynUK2Ys35AoWtLg233cEpVL2TAqnhL8KHv"
 			]
 		}
 	},
